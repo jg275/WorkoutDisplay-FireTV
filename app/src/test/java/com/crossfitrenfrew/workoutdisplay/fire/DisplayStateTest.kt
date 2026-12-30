@@ -40,6 +40,21 @@ class DisplayStateTest {
             assertTrue(grid.side>0)
         }
     }
+    @Test fun dateStripMatchesClassStrip() {
+        for(width in listOf(800f, 1024f, 1280f, 1366f, 1920f, 3840f)) {
+            for(count in listOf(0, 1, 3, 6, 20)) {
+                val classes = MenuGeometry.classes(width, count)
+                val dates = MenuGeometry.dates(width, count)
+                assertEquals(classes.width, dates.width, .001f)
+                assertEquals(classes.top, dates.top, .001f)
+                assertEquals(dates.width, 7 * dates.tileWidth + 6 * dates.gap, .001f)
+                val oldWidth = minOf(1280f, width - 64f)
+                val oldTile = (oldWidth - 48f) / 7f
+                val oldHeight = 96f * (oldTile / 108f).coerceIn(.65f, 1.5f)
+                assertEquals(oldTile / oldHeight, dates.tileWidth / dates.tileHeight, .001f)
+            }
+        }
+    }
     @Test fun datesUseLocalCalendar() {
         val c=Calendar.getInstance(TimeZone.getTimeZone("America/Halifax")).apply {
             clear(); set(2026,Calendar.DECEMBER,29,23,0,0)
