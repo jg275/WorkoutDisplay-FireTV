@@ -1,0 +1,130 @@
+package com.crossfitrenfrew.workoutdisplay.fire
+
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import kotlin.math.*
+
+data class WorkoutPage(val id: String, val title: String, val text: String)
+data class WorkoutTrack(val id: String, val name: String)
+interface ProgrammingSource {
+    fun tracks(): List<WorkoutTrack>
+    fun pages(trackID: String, date: String): List<WorkoutPage>
+}
+enum class Provider(val label: String) {
+    LOCAL("Local sample data"), GOOGLE("Google Drive"), BTWB("BTWB")
+}
+enum class Screen { TODAY, ROSTER, PROGRAMMING, LAYOUT, DISPLAY, SETTINGS }
+enum class TodayFocus { REFRESH, SETTINGS, CLASSES, WORKOUT }
+enum class Key { UP, DOWN, LEFT, RIGHT, ENTER, BACK }
+enum class Layout(val rows: Int, val columns: Int) {
+    THREE_ROWS(3,1), TWO_ROWS(2,1), SINGLE(1,1), TWO_COLUMNS(1,2), THREE_COLUMNS(1,3), GRID(2,2);
+    val count get() = rows * columns
+    companion object {
+        fun at(position: Int): Layout = values()[Math.floorMod(position, values().size)]
+    }
+}
+data class Position(var font: Float = 48f, var scroll: Float = 0f)
+data class Pane(var pageID: String, val positions: MutableMap<String,Position> = mutableMapOf()) {
+    val position get() = positions.getOrPut(pageID) { Position() }
+}
+class DisplayState {
+    var pages: List<WorkoutPage> = emptyList()
+        private set
+    val panes = mutableListOf<Pane>()
+    var layout = Layout.SINGLE
+        private set
+    var selected = 0
+        private set
+    var adjusting = false
+        private set
+    fun page(index: Int): WorkoutPage? = panes.getOrNull(index)?.let { pane -> pages.firstOrNull { it.id == pane.pageID } }
+    private fun grow() {
+        while (panes.size < layout.count) {
+            panes.add(Pane(pages.getOrNull(min(panes.size, pages.lastIndex))?.id ?: ""))
+        }
+    }
+    fun open(next: List<WorkoutPage>) {
+        pages = next; panes.clear(); selected = 0; adjusting = false; grow()
+    }
+    fun refresh(next: List<WorkoutPage>) {
+        val old = pages
+        pages = next
+        val ids = next.map { it.id }.toSet()
+        for (pane in panes) {
+            val index = old.indexOfFirst { it.id == pane.pageID }.coerceAtLeast(0)
+            pane.positions.keys.retainAll(ids)
+            if (pane.pageID !in ids) pane.pageID = next.getOrNull(min(index,next.lastIndex))?.id ?: ""
+        }
+        grow(); adjusting = false
+    }
+    fun applyLayout(next: Layout) {
+        layout = next; grow(); selected = selected.coerceAtMost(layout.count - 1); adjusting = false
+    }
+    fun leaveControls() { adjusting = false }
+    fun handle(key: Key, maximum: Float = 0f, viewport: Float = 400f) {
+        val pane = panes.getOrNull(selected) ?: return
+        if (key == Key.ENTER) { if (pages.isNotEmpty()) adjusting = !adjusting; return }
+        if (key == Key.BACK) { adjusting = false; return }
+        if (adjusting) {
+            when (key) {
+                Key.LEFT, Key.RIGHT -> pane.position.font = (pane.position.font + if(key == Key.RIGHT) 4f else -4f).coerceIn(18f,120f)
+                Key.UP, Key.DOWN -> pane.position.scroll = (pane.position.scroll + max(48f,viewport*.16f) * if(key == Key.DOWN) 1 else -1).coerceIn(0f,maximum.coerceAtLeast(0f))
+                else -> Unit
+            }
+        } else {
+            when (key) {
+                Key.LEFT -> selected = max(0, selected-1)
+                Key.RIGHT -> selected = min(layout.count-1, selected+1)
+                Key.UP, Key.DOWN -> if (pages.isNotEmpty()) {
+                    val index = pages.indexOfFirst { it.id == pane.pageID }.coerceAtLeast(0)
+                    pane.pageID = pages[(index + if(key == Key.DOWN) 1 else -1).coerceIn(0,pages.lastIndex)].id
+                }
+                else -> Unit
+            }
+        }
+    }
+}
+
+object Dates {
+    fun key(c: Calendar = Calendar.getInstance()): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = c.timeZone
+    }.format(c.time)
+    fun days(start: Calendar = Calendar.getInstance(), count: Int = 7): List<String> =
+        (0 until count).map { i -> key((start.clone() as Calendar).apply { add(Calendar.DATE, i) }) }
+    fun parse(key: String): Calendar = Calendar.getInstance().apply {
+        time = requireNotNull(SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(key))
+    }
+    fun label(key: String, pattern: String): String = SimpleDateFormat(pattern, Locale.getDefault()).format(parse(key).time)
+}
+data class Member(val id: String, val name: String, val checkedIn: Boolean, val avatarURL: String? = null) {
+    val firstName get() = name.trim().substringBefore(' ')
+}
+data class GymClass(val id: String, val name: String, val time: String, val members: List<Member>, val capacity: Int = 20)
+interface AttendanceSource { fun classes(day: String): List<GymClass> }
+class SampleAttendanceSource : AttendanceSource {
+    private val names = listOf("Alex Morgan","Casey Bennett","Jamie Clarke","Taylor Brooks","Riley Fraser","Jordan Ellis","Drew Campbell","Avery Reid","Morgan Lee","Sam Foster","Quinn Parker","Cameron Ross","Charlie Scott","Robin Bell","Jesse Hart","Blake Murray")
+    override fun classes(day: String): List<GymClass> {
+        val times = listOf("6:00 AM","7:00 AM","9:30 AM","12:00 PM","4:30 PM","5:30 PM")
+        val reserved = listOf(8,5,12,4,16,0)
+        val checked = listOf(6,3,8,1,7,0)
+        return times.mapIndexed { i, time ->
+            GymClass("$day-$i", if(i == 4) "HYROX" else "CrossFit", time,
+                (0 until reserved[i]).map { n -> Member("$day-$i-$n",names[(n+i*3)%names.size],n<checked[i]) })
+        }
+    }
+}
+data class Grid(val columns: Int, val rows: Int, val side: Float) {
+    val gap get() = side*.06f
+    val width get() = columns*side + max(0,columns-1)*gap
+    val height get() = rows*side + max(0,rows-1)*gap
+    companion object {
+        fun fit(count: Int, width: Float, height: Float): Grid {
+            if(count <= 0) return Grid(0,0,0f)
+            return (1..count).map { columns ->
+                val rows = (count+columns-1)/columns
+                Grid(columns,rows,min(width/(columns+(columns-1)*.06f),height/(rows+(rows-1)*.06f)))
+            }.maxByOrNull { it.side }!!
+        }
+    }
+}

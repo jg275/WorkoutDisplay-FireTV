@@ -1,0 +1,336 @@
+{
+  "tracks": [
+    {
+      "id": "crossfit",
+      "name": "CrossFit Class – Renfrew",
+      "days": [
+        {
+          "offset": 0,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "3 Rounds\n\n200 m Row\n10 Air Squats\n10 Alternating Lunges\n10 Push-ups"
+            },
+            {
+              "id": "strength",
+              "title": "STRENGTH",
+              "text": "Back Squat\n\n5 sets × 5 reps\n\nRest 2 minutes between sets.\nBuild to a challenging, consistent working load."
+            },
+            {
+              "id": "conditioning",
+              "title": "CONDITIONING",
+              "text": "12 Minute AMRAP\n\n12 Wall Balls\n10 Box Jumps\n8 Calorie Row"
+            },
+            {
+              "id": "scaling",
+              "title": "SCALING",
+              "text": "Wall Balls\nChoose a manageable ball weight.\n\nBox Jumps\nStep-ups or a lower box.\n\nRow\nAdjust calories as appropriate."
+            },
+            {
+              "id": "instructions",
+              "title": "ATHLETE INSTRUCTIONS",
+              "text": "Workout stimulus\nFind a steady pace that allows repeatable rounds.\n\nWall balls\nBreak sets before fatigue forces you to stop. Maintain control throughout each repetition.\n\nBox jumps\nLand softly and stand tall. Step down if needed.\n\nRow\nSettle into your rhythm and keep transitions smooth.\n\nScoring\nRecord completed rounds plus additional repetitions.\n\nAfter the workout\nReturn your equipment and wipe down your station. Take a few minutes to cool down."
+            },
+            {
+              "id": "cooldown",
+              "title": "COOL-DOWN",
+              "text": "Easy row or walk\n\n90 seconds per side:\nCouch stretch\nCalf stretch\n\nGentle shoulder mobility"
+            }
+          ]
+        },
+        {
+          "offset": -1,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy bike\n\nDynamic shoulder and hip mobility"
+            },
+            {
+              "id": "workout",
+              "title": "FOR TIME",
+              "text": "4 Rounds\n\n400 m Run\n15 Kettlebell Swings\n12 Burpees"
+            },
+            {
+              "id": "notes",
+              "title": "NOTES",
+              "text": "Record your finishing time.\nChoose a sustainable pace."
+            }
+          ]
+        },
+        {
+          "offset": 1,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "3 Rounds\n\n10 Ring Rows\n10 Air Squats\n10 Sit-ups"
+            },
+            {
+              "id": "strength",
+              "title": "STRENGTH",
+              "text": "Deadlift\n\n5 × 3"
+            },
+            {
+              "id": "workout",
+              "title": "CONDITIONING",
+              "text": "Every 3 minutes × 5 rounds\n\n10 Dumbbell Snatches\n12 Box Step-ups"
+            }
+          ]
+        },
+        {
+          "offset": 2,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "STRENGTH",
+              "text": "Strict Press\n\n5 × 5"
+            },
+            {
+              "id": "additional",
+              "title": "CONDITIONING",
+              "text": "10 Minute AMRAP\n\n8 Dumbbell Clean & Jerks\n10 Sit-ups"
+            }
+          ]
+        },
+        {
+          "offset": 3,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "STRENGTH",
+              "text": "Front Squat\n\n4 × 4"
+            },
+            {
+              "id": "additional",
+              "title": "CONDITIONING",
+              "text": "3 Rounds for Time\n\n400 m Row\n12 Goblet Squats"
+            }
+          ]
+        },
+        {
+          "offset": 4,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "SKILL",
+              "text": "Pull-up practice\n\nChoose an appropriate progression."
+            },
+            {
+              "id": "additional",
+              "title": "CONDITIONING",
+              "text": "Every 2 Minutes × 6\n\n10 Burpees\n12 Air Squats"
+            }
+          ]
+        },
+        {
+          "offset": 5,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "STRENGTH",
+              "text": "Bench Press\n\n5 × 3"
+            },
+            {
+              "id": "additional",
+              "title": "CONDITIONING",
+              "text": "4 Rounds\n\n15 Kettlebell Swings\n200 m Run"
+            }
+          ]
+        },
+        {
+          "offset": 6,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "RECOVERY",
+              "text": "Easy movement\n\n10 Minutes"
+            },
+            {
+              "id": "additional",
+              "title": "MOBILITY",
+              "text": "Gentle hips and shoulders\n\nMove through a comfortable range."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hyrox",
+      "name": "HYROX Training",
+      "days": [
+        {
+          "offset": 0,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "8 Minutes easy movement\n\nRun / Ski / Row\n\nDynamic lower body mobility"
+            },
+            {
+              "id": "workout",
+              "title": "RACE PREPARATION",
+              "text": "4 Rounds\n\n600 m Run\n500 m SkiErg\n20 m Sled Push"
+            },
+            {
+              "id": "workout2",
+              "title": "ACCESSORY",
+              "text": "3 Rounds\n\n20 m Farmer Carry\n12 Sandbag Lunges\n15 Wall Balls"
+            },
+            {
+              "id": "notes",
+              "title": "ATHLETE INSTRUCTIONS",
+              "text": "Focus on consistent running pace and efficient station transitions.\n\nChoose weights that allow continuous movement."
+            }
+          ]
+        },
+        {
+          "offset": -1,
+          "pages": [
+            {
+              "id": "endurance",
+              "title": "ENDURANCE",
+              "text": "30 Minutes easy aerobic work\n\nAlternate run and row."
+            }
+          ]
+        },
+        {
+          "offset": 1,
+          "pages": [
+            {
+              "id": "intervals",
+              "title": "INTERVALS",
+              "text": "6 Rounds\n\n500 m Row\n400 m Run\n90 sec Rest"
+            }
+          ]
+        },
+        {
+          "offset": 2,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "ENDURANCE",
+              "text": "30 Minutes\n\nAlternating easy run and row"
+            },
+            {
+              "id": "additional",
+              "title": "ACCESSORY",
+              "text": "3 Rounds\n\n20 m Farmer Carry\n10 Step-ups"
+            }
+          ]
+        },
+        {
+          "offset": 3,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "INTERVALS",
+              "text": "5 Rounds\n\n500 m SkiErg\n400 m Run"
+            },
+            {
+              "id": "additional",
+              "title": "ACCESSORY",
+              "text": "3 Sets\n\n10 Sandbag Lunges"
+            }
+          ]
+        },
+        {
+          "offset": 4,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "TECHNIQUE",
+              "text": "Sled push practice\n\nFocus on consistent technique."
+            },
+            {
+              "id": "additional",
+              "title": "CONDITIONING",
+              "text": "4 Rounds\n\n400 m Run\n12 Wall Balls"
+            }
+          ]
+        },
+        {
+          "offset": 5,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "ENDURANCE",
+              "text": "25 Minutes steady effort\n\nAlternate row and bike"
+            },
+            {
+              "id": "additional",
+              "title": "ACCESSORY",
+              "text": "3 Rounds\n\n20 m Farmer Carry\n12 Goblet Squats"
+            }
+          ]
+        },
+        {
+          "offset": 6,
+          "pages": [
+            {
+              "id": "warmup",
+              "title": "WARM-UP",
+              "text": "5 Minutes easy movement\n\nGradually increase intensity."
+            },
+            {
+              "id": "main",
+              "title": "RECOVERY",
+              "text": "Easy walk or row\n\n15 Minutes"
+            },
+            {
+              "id": "additional",
+              "title": "MOBILITY",
+              "text": "Gentle lower-body mobility"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
