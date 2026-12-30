@@ -31,10 +31,21 @@ jobs:
             chmod 600 "$HOME/.android/debug.keystore"
           fi
       - name: Test and build
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        run: gradle --no-daemon clean :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify compiled APK version
+        id: apk
+        shell: bash
+        run: |
+          expected=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk)
+          echo "$badging" | grep "^package:"
+          actual=$(sed -nE "s/^package: .*versionName='([^']+)'.*/\1/p" <<< "$badging")
+          test -n "$actual"
+          test "$actual" = "$expected"
+          echo "version=$actual" >> "$GITHUB_OUTPUT"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WorkoutDisplay-FireTV-debug
+          name: WorkoutDisplay-FireTV-v${{ steps.apk.outputs.version }}-run-${{ github.run_number }}-attempt-${{ github.run_attempt }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
