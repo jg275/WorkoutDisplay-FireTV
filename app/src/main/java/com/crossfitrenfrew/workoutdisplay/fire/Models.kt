@@ -128,3 +128,42 @@ data class Grid(val columns: Int, val rows: Int, val side: Float) {
         }
     }
 }
+
+/** Shared geometry for Today and Programming, in the existing 1080p coordinates. */
+object MenuGeometry {
+    const val EDGE = 32f
+    private const val CLASS_GROWTH = 1.15f
+    private const val HEADER_HEIGHT = 50f
+    private const val ROW_SPACING = 24f
+
+    data class ClassStrip(val width: Float, val gap: Float, val tileWidth: Float,
+                          val count: Int, val scale: Float) {
+        val top: Float get() = EDGE + (HEADER_HEIGHT + ROW_SPACING) * scale
+    }
+    data class DateStrip(val width: Float, val gap: Float, val tileWidth: Float,
+                         val top: Float, val scale: Float, val trackScale: Float) {
+        val tileHeight: Float get() = 96f * scale
+    }
+
+    fun classes(screenWidth: Float, classCount: Int): ClassStrip {
+        val width = max(1f, min(1280f * CLASS_GROWTH, screenWidth - 2 * EDGE))
+        val gap = 8f * CLASS_GROWTH
+        val capacity = max(1, ((width + gap) / (132f * CLASS_GROWTH + gap)).toInt())
+        val count = max(1, min(5, min(classCount, capacity)))
+        val tile = max(1f, (width - (count - 1) * gap) / count)
+        val scale = (tile / (160f * CLASS_GROWTH)).coerceIn(.8f, 1.5f)
+        return ClassStrip(width, gap, tile, count, scale)
+    }
+
+    fun dates(screenWidth: Float, classCount: Int): DateStrip {
+        val classes = classes(screenWidth, classCount)
+        val referenceWidth = max(1f, min(1280f, screenWidth - 2 * EDGE))
+        val referenceBox = max(1f, (referenceWidth - 6 * 8f) / 7f)
+        val enlargement = classes.width / referenceWidth
+        val gap = 8f * enlargement
+        val box = max(1f, (classes.width - 6 * gap) / 7f)
+        val trackScale = (referenceBox / 108f).coerceIn(.65f, 1.5f)
+        return DateStrip(classes.width, gap, box, classes.top,
+                         trackScale * enlargement, trackScale)
+    }
+}
