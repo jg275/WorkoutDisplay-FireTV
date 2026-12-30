@@ -129,10 +129,11 @@ class TVView(private val model: MainActivity): View(model) {
         canvas.restore()
     }
     private fun today(c:Canvas) {
-        val edge=32f;val bodyWidth=min(1280f*1.15f,w-64);val start=(w-bodyWidth)/2
-        val count=min(5,max(1,model.classes.size));val gap=9.2f
-        val tileWidth=(bodyWidth-(count-1)*gap)/count
-        val scale=(tileWidth/(160f*1.15f)).coerceIn(.8f,1.5f)
+        val strip=MenuGeometry.classes(w,model.classes.size)
+        val edge=MenuGeometry.EDGE;val bodyWidth=strip.width;val start=(w-bodyWidth)/2
+        val count=strip.count;val gap=strip.gap
+        val tileWidth=strip.tileWidth
+        val scale=strip.scale
         val cs=scale*1.15f
         val icon=50f*scale
         text(c,Dates.label(model.today,"EEEE, MMMM d"),edge,edge+icon/2,20*scale,Color.rgb(199,199,199))
@@ -141,7 +142,7 @@ class TVView(private val model: MainActivity): View(model) {
         if(model.todayFocus==TodayFocus.REFRESH && model.message.isNotEmpty())
             text(c,model.message,w/2,edge+icon/2,14*scale,muted,true,true,w*.37f)
 
-        val y=edge+icon+24*scale
+        val y=strip.top
         val tileHeight=128*cs
         if(model.classes.isEmpty()) text(c,"No classes today",w/2,y+tileHeight/2,24*scale,muted,center=true)
         else {
@@ -202,19 +203,21 @@ class TVView(private val model: MainActivity): View(model) {
     }
 
     private fun programming(c:Canvas) {
-        val width=min(1280f,w-64f);val x=(w-width)/2;val edge=32f;val gap=8f
-        val box=(width-6*gap)/7
-        val scale=(box/108f).coerceIn(.65f,1.5f)
-        val dateHeight=96*scale
+        val strip=MenuGeometry.dates(w,model.classes.size)
+        val width=strip.width;val x=(w-width)/2;val dateTop=strip.top;val gap=strip.gap
+        val box=strip.tileWidth
+        val scale=strip.trackScale
+        val dateScale=strip.scale
+        val dateHeight=strip.tileHeight
         model.dates.forEachIndexed { i,date ->
             val left=x+i*(box+gap);val active=model.date==date
-            button(c,RectF(left,edge,left+box,edge+dateHeight),active,5*scale)
+            button(c,RectF(left,dateTop,left+box,dateTop+dateHeight),active,5*dateScale)
             val cx=left+box/2
-            text(c,Dates.label(date,"EEE").uppercase(),cx,edge+dateHeight*.22f,13*scale,ink(active),true,true)
-            text(c,Dates.label(date,"d"),cx,edge+dateHeight*.50f,32*scale,ink(active),true,true)
-            text(c,Dates.label(date,"MMM").uppercase(),cx,edge+dateHeight*.79f,11*scale,ink(active),false,true)
+            text(c,Dates.label(date,"EEE").uppercase(),cx,dateTop+dateHeight*.22f,13*dateScale,ink(active),true,true)
+            text(c,Dates.label(date,"d"),cx,dateTop+dateHeight*.50f,32*dateScale,ink(active),true,true)
+            text(c,Dates.label(date,"MMM").uppercase(),cx,dateTop+dateHeight*.79f,11*dateScale,ink(active),false,true)
         }
-        val top=edge+dateHeight+24*scale;val rowHeight=60*scale;val rowGap=10*scale
+        val top=dateTop+dateHeight+24*scale;val rowHeight=60*scale;val rowGap=10*scale
         val maxRows=max(1,((h-top-100)/(rowHeight+rowGap)).toInt())
         val selected=model.tracks.indexOfFirst { it.id==model.trackID }.coerceAtLeast(0)
         trackStart=trackStart.coerceIn(0,max(0,model.tracks.size-maxRows))
