@@ -133,6 +133,7 @@ data class Grid(val columns: Int, val rows: Int, val side: Float) {
 object MenuGeometry {
     const val EDGE = 32f
     const val CLASS_SHRINK = .95f
+    const val CLASS_SLOTS = 4
     const val CHEVRON_OUTSET = 32f
     const val CHEVRON_THICKNESS = 20f
     const val CHEVRON_LENGTH = 84f
@@ -150,14 +151,17 @@ object MenuGeometry {
         val tileHeight: Float get() = 96f * scale
     }
 
-    fun classes(screenWidth: Float, classCount: Int): ClassStrip {
-        val width = max(1f, min(1280f * CLASS_GROWTH, screenWidth - 2 * EDGE))
-        val gap = 8f * CLASS_GROWTH
-        val capacity = max(1, ((width + gap) / (132f * CLASS_GROWTH + gap)).toInt())
-        val count = max(1, min(5, min(classCount, capacity)))
-        val tile = max(1f, (width - (count - 1) * gap) / count)
-        val scale = (tile / (160f * CLASS_GROWTH)).coerceIn(.8f, 1.5f)
-        return ClassStrip(width * CLASS_SHRINK, gap * CLASS_SHRINK, tile * CLASS_SHRINK, count, scale)
+    fun classes(screenWidth: Float): ClassStrip {
+        val originalWidth = max(1f, min(1280f * CLASS_GROWTH, screenWidth - 2 * EDGE))
+        val originalGap = 8f * CLASS_GROWTH
+        // Preserve the previous five-slot vertical scale regardless of count.
+        val oldCapacity = max(1, min(5, ((originalWidth + originalGap) / (132f * CLASS_GROWTH + originalGap)).toInt()))
+        val oldTile = max(1f, (originalWidth - (oldCapacity - 1) * originalGap) / oldCapacity)
+        val scale = (oldTile / (160f * CLASS_GROWTH)).coerceIn(.8f, 1.5f)
+        val width = originalWidth * CLASS_SHRINK
+        val gap = min(originalGap * CLASS_SHRINK, width / 7f)
+        val tile = (width - (CLASS_SLOTS - 1) * gap) / CLASS_SLOTS
+        return ClassStrip(width, gap, tile, CLASS_SLOTS, scale)
     }
 
     data class RowWindow(val start: Int, val count: Int, val total: Int) {
@@ -192,8 +196,8 @@ object MenuGeometry {
         return TrackList(top, rowHeight, gap, bottom, capacity)
     }
 
-    fun dates(screenWidth: Float, classCount: Int): DateStrip {
-        val classes = classes(screenWidth, classCount)
+    fun dates(screenWidth: Float): DateStrip {
+        val classes = classes(screenWidth)
         val referenceWidth = max(1f, min(1280f, screenWidth - 2 * EDGE))
         val referenceBox = max(1f, (referenceWidth - 6 * 8f) / 7f)
         val enlargement = classes.width / referenceWidth
@@ -202,5 +206,19 @@ object MenuGeometry {
         val trackScale = (referenceBox / 108f).coerceIn(.65f, 1.5f)
         return DateStrip(classes.width, gap, box, classes.top,
                          trackScale * enlargement, trackScale)
+    }
+}
+
+
+// Scroll geometry is body-only: the fixed title and its gap consume part
+// of the pane, but never move with the body scroll offset.
+data class PaneScrollGeometry(val bodyTop: Float, val viewport: Float, val maximum: Float) {
+    companion object {
+        fun fitting(paneHeight: Float, titleHeight: Float, gap: Float, bodyHeight: Float): PaneScrollGeometry {
+            val height = max(0f, paneHeight)
+            val bodyTop = min(height, max(0f, titleHeight) + max(0f, gap))
+            val viewport = max(0f, height - bodyTop)
+            return PaneScrollGeometry(bodyTop, viewport, max(0f, bodyHeight - viewport))
+        }
     }
 }
