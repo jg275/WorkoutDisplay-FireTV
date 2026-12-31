@@ -105,9 +105,9 @@ interface AttendanceSource { fun classes(day: String): List<GymClass> }
 class SampleAttendanceSource : AttendanceSource {
     private val names = listOf("Alex Morgan","Casey Bennett","Jamie Clarke","Taylor Brooks","Riley Fraser","Jordan Ellis","Drew Campbell","Avery Reid","Morgan Lee","Sam Foster","Quinn Parker","Cameron Ross","Charlie Scott","Robin Bell","Jesse Hart","Blake Murray")
     override fun classes(day: String): List<GymClass> {
-        val times = listOf("6:00 AM","7:00 AM","9:30 AM","12:00 PM","4:30 PM","5:30 PM")
-        val reserved = listOf(8,5,12,4,16,0)
-        val checked = listOf(6,3,8,1,7,0)
+        val times = listOf("6:00 AM","7:00 AM","9:30 AM","12:00 PM","4:30 PM","5:30 PM","6:30 PM")
+        val reserved = listOf(8,5,12,4,16,0,10)
+        val checked = listOf(6,3,8,1,7,0,5)
         return times.mapIndexed { i, time ->
             GymClass("$day-$i", if(i == 4) "HYROX" else "CrossFit", time,
                 (0 until reserved[i]).map { n -> Member("$day-$i-$n",names[(n+i*3)%names.size],n<checked[i]) })
@@ -132,6 +132,11 @@ data class Grid(val columns: Int, val rows: Int, val side: Float) {
 /** Shared geometry for Today and Programming, in the existing 1080p coordinates. */
 object MenuGeometry {
     const val EDGE = 32f
+    const val CLASS_SHRINK = .95f
+    const val CHEVRON_OUTSET = 32f
+    const val CHEVRON_THICKNESS = 20f
+    const val CHEVRON_LENGTH = 84f
+    const val TRACK_HEIGHT = 60f
     private const val CLASS_GROWTH = 1.15f
     private const val HEADER_HEIGHT = 50f
     private const val ROW_SPACING = 24f
@@ -152,7 +157,39 @@ object MenuGeometry {
         val count = max(1, min(5, min(classCount, capacity)))
         val tile = max(1f, (width - (count - 1) * gap) / count)
         val scale = (tile / (160f * CLASS_GROWTH)).coerceIn(.8f, 1.5f)
-        return ClassStrip(width, gap, tile, count, scale)
+        return ClassStrip(width * CLASS_SHRINK, gap * CLASS_SHRINK, tile * CLASS_SHRINK, count, scale)
+    }
+
+    data class RowWindow(val start: Int, val count: Int, val total: Int) {
+        val end get() = start + count
+        val hasPrevious get() = count > 0 && start > 0
+        val hasNext get() = count > 0 && end < total
+    }
+
+    fun rowWindow(total: Int, selected: Int, previousStart: Int, capacity: Int): RowWindow {
+        val count = min(total.coerceAtLeast(0), capacity.coerceAtLeast(0))
+        if (count == 0) return RowWindow(0, 0, total)
+        val selection = selected.coerceIn(0, total - 1)
+        var first = previousStart.coerceIn(0, total - count)
+        if (selection < first) first = selection
+        if (selection >= first + count) first = selection - count + 1
+        return RowWindow(first, count, total)
+    }
+
+    data class TrackList(val top: Float, val rowHeight: Float, val gap: Float,
+                         val bottomReserve: Float, val capacity: Int) {
+        fun height(count: Int): Float = if (count <= 0) 0f else count * rowHeight + (count - 1) * gap
+    }
+    fun tracks(strip: DateStrip, screenHeight: Float, statusHeight: Float = 0f): TrackList {
+        val scale = strip.trackScale
+        val top = strip.top + strip.tileHeight + max(36f * scale, 48f)
+        val rowHeight = TRACK_HEIGHT * scale
+        val gap = 10f * scale
+        val bottom = max(EDGE, rowHeight)
+        val statusSpace = if (statusHeight > 0) statusHeight + 24f * scale else 0f
+        val available = screenHeight - top - bottom - CHEVRON_OUTSET - statusSpace
+        val capacity = if (available < rowHeight) 0 else ((available + gap) / (rowHeight + gap)).toInt()
+        return TrackList(top, rowHeight, gap, bottom, capacity)
     }
 
     fun dates(screenWidth: Float, classCount: Int): DateStrip {
