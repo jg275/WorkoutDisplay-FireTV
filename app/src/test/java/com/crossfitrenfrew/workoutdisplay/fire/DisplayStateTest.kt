@@ -42,9 +42,9 @@ class DisplayStateTest {
     }
     @Test fun dateStripMatchesClassStrip() {
         for(width in listOf(800f, 1024f, 1280f, 1366f, 1920f, 3840f)) {
-            for(count in listOf(0, 1, 3, 6, 20)) {
-                val classes = MenuGeometry.classes(width, count)
-                val dates = MenuGeometry.dates(width, count)
+            run {
+                val classes = MenuGeometry.classes(width)
+                val dates = MenuGeometry.dates(width)
                 assertEquals(classes.width, dates.width, .001f)
                 assertEquals(classes.top, dates.top, .001f)
                 assertEquals(dates.width, 7 * dates.tileWidth + 6 * dates.gap, .001f)
@@ -62,17 +62,57 @@ class DisplayStateTest {
         assertEquals(10, classes.last().members.size)
         assertEquals(5, classes.last().members.count { it.checkedIn })
         for (width in listOf(800f, 1280f, 1920f)) {
-            val strip = MenuGeometry.classes(width, classes.size)
+            val strip = MenuGeometry.classes(width)
             assertEquals(minOf(1472f, width - 64f) * .95f, strip.width, .001f)
             assertEquals(strip.width, strip.count * strip.tileWidth + (strip.count - 1) * strip.gap, .001f)
         }
         assertEquals(12f, MenuGeometry.CHEVRON_OUTSET - MenuGeometry.CHEVRON_THICKNESS, 0f)
     }
 
+    @Test fun fourFixedClassSlotsAndScroll() {
+        for (width in listOf(800f, 1024f, 1280f, 1920f, 3840f)) {
+            val strip = MenuGeometry.classes(width)
+            assertEquals(4, strip.count)
+            assertEquals(strip.width, 4 * strip.tileWidth + 3 * strip.gap, .001f)
+            val oldWidth = minOf(1472f, width - 64f)
+            val oldGap = 9.2f
+            val oldCount = ((oldWidth + oldGap) / (132f * 1.15f + oldGap)).toInt().coerceIn(1,5)
+            val oldScale = ((oldWidth - (oldCount - 1) * oldGap) / oldCount / 184f).coerceIn(.8f,1.5f)
+            assertEquals(oldScale, strip.scale, .001f)
+            for (total in 0..7) {
+                val window = MenuGeometry.rowWindow(total, 0, 0, strip.count)
+                assertEquals(minOf(total,4),window.count)
+                if(total<=4) assertFalse(window.hasPrevious || window.hasNext)
+            }
+        }
+        var first=0
+        for(selected in (0..6).toList()+(6 downTo 0).toList()) {
+            val window=MenuGeometry.rowWindow(7,selected,first,4)
+            assertEquals(4,window.count)
+            assertTrue(selected in window.start until window.end)
+            assertTrue(kotlin.math.abs(window.start-first)<=1)
+            first=window.start
+        }
+    }
+
+    @Test fun pinnedTitleBodyScrollGeometry() {
+        val scroll=PaneScrollGeometry.fitting(400f,60f,20f,600f)
+        assertEquals(80f,scroll.bodyTop,0f)
+        assertEquals(320f,scroll.viewport,0f)
+        assertEquals(280f,scroll.maximum,0f)
+        val noTitle=PaneScrollGeometry.fitting(400f,0f,0f,600f)
+        assertEquals(400f,noTitle.viewport,0f)
+        assertEquals(200f,noTitle.maximum,0f)
+        val shortBody=PaneScrollGeometry.fitting(400f,60f,20f,200f)
+        assertEquals(0f,shortBody.maximum,0f)
+        val tallTitle=PaneScrollGeometry.fitting(100f,160f,20f,200f)
+        assertEquals(0f,tallTitle.viewport,0f)
+    }
+
     @Test fun wholeTrackRowsAndBottomReserve() {
         for (width in listOf(800f, 1280f, 1920f)) {
             for (height in listOf(450f, 720f, 1080f, 2160f)) {
-                val dates = MenuGeometry.dates(width, 7)
+                val dates = MenuGeometry.dates(width)
                 for (status in listOf(0f, 60f)) {
                     val rows = MenuGeometry.tracks(dates, height, status)
                     var first = 0
