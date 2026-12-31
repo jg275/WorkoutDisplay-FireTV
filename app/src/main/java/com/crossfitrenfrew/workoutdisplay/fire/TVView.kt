@@ -76,6 +76,24 @@ class TVView(private val model: MainActivity): View(model) {
         fill(c,inner,if(active) selectedPanel else normalPanel,3f)
         stroke(c,r,if(active) lime else border,1.8f,7f)
     }
+    // Same 20 x 84 point elongated chevron as the Apple targets; transpose
+    // coordinates for the up/down version. x/y is the outer bounds origin.
+    private fun overflowChevron(c:Canvas,x:Float,y:Float,leading:Boolean,vertical:Boolean=false) {
+        val outer=if(leading) 17f else 3f
+        val tip=if(leading) 3f else 17f
+        val path=Path().apply {
+            fun point(a:Float,b:Float,first:Boolean) {
+                val px=x+if(vertical) b else a
+                val py=y+if(vertical) a else b
+                if(first) moveTo(px,py) else lineTo(px,py)
+            }
+            point(outer,3f,true);point(tip,42f,false);point(outer,81f,false)
+        }
+        p.color=Color.rgb(140,140,140);p.style=Paint.Style.STROKE
+        p.strokeWidth=5f;p.strokeCap=Paint.Cap.ROUND;p.strokeJoin=Paint.Join.ROUND
+        c.drawPath(path,p)
+        p.style=Paint.Style.FILL;p.strokeCap=Paint.Cap.BUTT;p.strokeJoin=Paint.Join.MITER
+    }
     private fun ink(active:Boolean) = if(active) Color.BLACK else Color.WHITE
     private fun headerIcon(c:Canvas,x:Float,y:Float,size:Float,active:Boolean,refresh:Boolean) {
         if(active) button(c,RectF(x,y,x+size,y+size),true,size*.1f)
@@ -134,22 +152,26 @@ class TVView(private val model: MainActivity): View(model) {
         val count=strip.count;val gap=strip.gap
         val tileWidth=strip.tileWidth
         val scale=strip.scale
-        val cs=scale*1.15f
+        val cs=scale*1.15f*MenuGeometry.CLASS_SHRINK
         val icon=50f*scale
-        text(c,Dates.label(model.today,"EEEE, MMMM d"),edge,edge+icon/2,20*scale,Color.rgb(199,199,199))
+        val sideReserve=128f*scale
+        text(c,Dates.label(model.today,"EEEE, MMMM d"),w/2,edge+icon/2,26*scale,
+            Color.rgb(199,199,199),center=true,maxWidth=max(1f,w-2*edge-2*sideReserve))
         headerIcon(c,w-edge-icon,edge,icon,model.todayFocus==TodayFocus.SETTINGS,false)
         headerIcon(c,w-edge-icon*2-14*scale,edge,icon,model.todayFocus==TodayFocus.REFRESH,true)
         if(model.todayFocus==TodayFocus.REFRESH && model.message.isNotEmpty())
-            text(c,model.message,w/2,edge+icon/2,14*scale,muted,true,true,w*.37f)
+            text(c,model.message,edge,edge+icon/2,14*scale,muted,maxWidth=114f*scale)
 
         val y=strip.top
         val tileHeight=128*cs
         if(model.classes.isEmpty()) text(c,"No classes today",w/2,y+tileHeight/2,24*scale,muted,center=true)
         else {
-            classStart = classStart.coerceIn(0,max(0,model.classes.size-count))
-            if(model.classIndex<classStart) classStart=model.classIndex
-            if(model.classIndex>=classStart+count) classStart=model.classIndex-count+1
-            for(i in classStart until min(classStart+count,model.classes.size)) {
+            val window=MenuGeometry.rowWindow(model.classes.size,model.classIndex,classStart,count)
+            classStart=window.start
+            val cy=y+(tileHeight-MenuGeometry.CHEVRON_LENGTH)/2
+            if(window.hasPrevious) overflowChevron(c,start-MenuGeometry.CHEVRON_OUTSET,cy,true)
+            if(window.hasNext) overflowChevron(c,start+bodyWidth+MenuGeometry.CHEVRON_OUTSET-MenuGeometry.CHEVRON_THICKNESS,cy,false)
+            for(i in window.start until window.end) {
                 val item=model.classes[i]
                 val x=start+(i-classStart)*(tileWidth+gap)
                 val active=model.todayFocus==TodayFocus.CLASSES && model.classIndex==i
@@ -217,19 +239,27 @@ class TVView(private val model: MainActivity): View(model) {
             text(c,Dates.label(date,"d"),cx,dateTop+dateHeight*.50f,32*dateScale,ink(active),true,true)
             text(c,Dates.label(date,"MMM").uppercase(),cx,dateTop+dateHeight*.79f,11*dateScale,ink(active),false,true)
         }
-        val top=dateTop+dateHeight+24*scale;val rowHeight=60*scale;val rowGap=10*scale
-        val maxRows=max(1,((h-top-100)/(rowHeight+rowGap)).toInt())
+        val status=if(!model.busy && model.message.isNotEmpty())
+            makeLayout(model.message,width,16*scale,muted,false,false) else null
+        val statusHeight=if(model.busy) 28*scale else min(status?.height?.toFloat() ?: 0f,h*.25f)
+        val rows=MenuGeometry.tracks(strip,h,statusHeight)
         val selected=model.tracks.indexOfFirst { it.id==model.trackID }.coerceAtLeast(0)
-        trackStart=trackStart.coerceIn(0,max(0,model.tracks.size-maxRows))
-        if(selected<trackStart) trackStart=selected
-        if(selected>=trackStart+maxRows) trackStart=selected-maxRows+1
-        for(i in trackStart until min(trackStart+maxRows,model.tracks.size)) {
-            val track=model.tracks[i];val y=top+(i-trackStart)*(rowHeight+rowGap);val active=track.id==model.trackID
-            button(c,RectF(x,y,x+width,y+rowHeight),active,5*scale)
-            text(c,track.name,x+20*scale,y+rowHeight/2,24*scale,ink(active),active,maxWidth=width-40*scale)
+        val window=MenuGeometry.rowWindow(model.tracks.size,selected,trackStart,rows.capacity)
+        trackStart=window.start
+        for(i in window.start until window.end) {
+            val track=model.tracks[i];val y=rows.top+(i-trackStart)*(rows.rowHeight+rows.gap);val active=track.id==model.trackID
+            button(c,RectF(x,y,x+width,y+rows.rowHeight),active,5*scale)
+            text(c,track.name,x+20*scale,y+rows.rowHeight/2,24*scale,ink(active),active,maxWidth=width-40*scale)
         }
-        if(model.busy) text(c,"Loading…",w/2,h-44,20*scale,muted,center=true)
-        else if(model.message.isNotEmpty()) textBlock(c,model.message,x,h-82,width,17*scale)
+        val cx=(w-MenuGeometry.CHEVRON_LENGTH)/2
+        if(window.hasPrevious) overflowChevron(c,cx,rows.top-MenuGeometry.CHEVRON_OUTSET,true,true)
+        if(window.hasNext) overflowChevron(c,cx,rows.top+rows.height(window.count)+MenuGeometry.CHEVRON_OUTSET-MenuGeometry.CHEVRON_THICKNESS,false,true)
+        val statusBottom=h-rows.bottomReserve
+        if(model.busy) text(c,"Loading…",w/2,statusBottom-statusHeight/2,20*scale,muted,center=true)
+        else if(status!=null) {
+            c.save();c.clipRect(x,statusBottom-statusHeight,x+width,statusBottom)
+            c.translate(x,statusBottom-statusHeight);status.draw(c);c.restore()
+        }
     }
 
     fun animateWheel(direction:Int) {
