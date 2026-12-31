@@ -147,7 +147,7 @@ class TVView(private val model: MainActivity): View(model) {
         canvas.restore()
     }
     private fun today(c:Canvas) {
-        val strip=MenuGeometry.classes(w,model.classes.size)
+        val strip=MenuGeometry.classes(w)
         val edge=MenuGeometry.EDGE;val bodyWidth=strip.width;val start=(w-bodyWidth)/2
         val count=strip.count;val gap=strip.gap
         val tileWidth=strip.tileWidth
@@ -225,7 +225,7 @@ class TVView(private val model: MainActivity): View(model) {
     }
 
     private fun programming(c:Canvas) {
-        val strip=MenuGeometry.dates(w,model.classes.size)
+        val strip=MenuGeometry.dates(w)
         val width=strip.width;val x=(w-width)/2;val dateTop=strip.top;val gap=strip.gap
         val box=strip.tileWidth
         val scale=strip.trackScale
@@ -321,7 +321,8 @@ class TVView(private val model: MainActivity): View(model) {
 
     private data class TextKey(val id:String,val title:String,val body:String,val font:Float,val width:Int)
     private data class PaneText(val title:StaticLayout?,val body:StaticLayout,val gap:Float) {
-        val height get()=(title?.height ?: 0)+gap+body.height
+        fun scrollGeometry(paneHeight:Float) = PaneScrollGeometry.fitting(
+            paneHeight, (title?.height ?: 0).toFloat(), gap, body.height.toFloat())
     }
     private val layouts=object:LinkedHashMap<TextKey,PaneText>(16,.75f,true) {
         override fun removeEldestEntry(eldest:MutableMap.MutableEntry<TextKey,PaneText>?):Boolean = size>30
@@ -337,7 +338,7 @@ class TVView(private val model: MainActivity): View(model) {
     private fun paneText(page:WorkoutPage,font:Float,width:Float):PaneText {
         val key=TextKey(page.id,page.title,page.text,font,width.toInt())
         return layouts.getOrPut(key) {
-            val title=if(page.title.isNotEmpty()) makeLayout(page.title,width,font*1.1f,Color.WHITE,true,false) else null
+            val title=if(page.title.isNotEmpty()) makeLayout(page.title,width,font*1.25f,lime,true,false) else null
             PaneText(title,makeLayout(page.text,width,font,Color.WHITE,false,true),if(title!=null)font*.55f else 0f)
         }
     }
@@ -354,7 +355,8 @@ class TVView(private val model: MainActivity): View(model) {
         val pane=state.panes[index];val rect=paneRect(index)
         if(state.layout.count>1) rect.inset(12f,12f)
         val layout=paneText(page,pane.position.font,rect.width()-24f)
-        return max(0f,layout.height-rect.height()) to rect.height()
+        val scroll=layout.scrollGeometry(rect.height())
+        return scroll.maximum to scroll.viewport
     }
     private fun workout(c:Canvas) {
         val state=model.display
@@ -367,12 +369,22 @@ class TVView(private val model: MainActivity): View(model) {
             val pad=if(state.layout.count>1)12f else 0f
             val rect=RectF(edge).apply { inset(pad,pad) }
             val layout=paneText(page,pane.position.font,rect.width()-24)
-            val maxScroll=max(0f,layout.height-rect.height())
-            pane.position.scroll=pane.position.scroll.coerceIn(0f,maxScroll)
-            c.save();c.clipRect(rect.left,rect.top,rect.right-24,rect.bottom)
-            c.translate(rect.left,rect.top-pane.position.scroll)
-            layout.title?.draw(c);c.translate(0f,(layout.title?.height?:0)+layout.gap)
-            layout.body.draw(c);c.restore()
+            val scroll=layout.scrollGeometry(rect.height())
+            pane.position.scroll=pane.position.scroll.coerceIn(0f,scroll.maximum)
+            // Draw the pinned title at the same location regardless of scroll.
+            layout.title?.let { title ->
+                c.save();c.clipRect(rect.left,rect.top,rect.right-24,rect.bottom)
+                c.translate(rect.left,rect.top)
+                title.draw(c);c.restore()
+            }
+            // Clip body text to the space below the header so it can never
+            // pass over the title while scrolling.
+            if(scroll.viewport>0f) {
+                val bodyY=rect.top+scroll.bodyTop
+                c.save();c.clipRect(rect.left,bodyY,rect.right-24,rect.bottom)
+                c.translate(rect.left,bodyY-pane.position.scroll)
+                layout.body.draw(c);c.restore()
+            }
             val adjusting=state.selected==i && state.adjusting
             if(state.layout.count>1 || adjusting) {
                 val outline=RectF(edge)
