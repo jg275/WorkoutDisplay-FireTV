@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.text.Layout as TextAlignment
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -31,6 +32,7 @@ class TVView(private val model: MainActivity): View(model) {
     private val tp=TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val regular=Typeface.create("sans-serif",Typeface.NORMAL)
     private val bold=Typeface.create("sans-serif",Typeface.BOLD)
+    private val medium=Typeface.create("sans-serif-medium",Typeface.NORMAL)
     private var wheelOffset=0f
     private var animator: ValueAnimator?=null
     private var classStart=0
@@ -59,12 +61,27 @@ class TVView(private val model: MainActivity): View(model) {
         c.drawCircle(x,y,r,p);p.style=Paint.Style.FILL
     }
     private fun text(c:Canvas,value:String,x:Float,y:Float,size:Float,color:Int=Color.WHITE,
-                     heavy:Boolean=false,center:Boolean=false,maxWidth:Float=Float.MAX_VALUE) {
-        tp.color=color;tp.textSize=size;tp.typeface=if(heavy) bold else regular
+                     heavy:Boolean=false,center:Boolean=false,maxWidth:Float=Float.MAX_VALUE,
+                     typeface:Typeface?=null) {
+        tp.color=color;tp.textSize=size;tp.typeface=typeface ?: if(heavy) bold else regular
         val fitted=if(maxWidth<Float.MAX_VALUE) TextUtils.ellipsize(value,tp,maxWidth.coerceAtLeast(1f),TextUtils.TruncateAt.END).toString() else value
         tp.textAlign=if(center) Paint.Align.CENTER else Paint.Align.LEFT
         c.drawText(fitted,x,y-(tp.ascent()+tp.descent())/2,tp)
         tp.textAlign=Paint.Align.LEFT
+    }
+    private fun dateHeading(c: Canvas, day: String, y: Float, strip: MenuGeometry.ClassStrip,
+                            maxWidth: Float) {
+        text(c,Dates.label(day,"EEEE, MMMM d"),w/2,y,strip.dateFontSize,
+            Color.rgb(199,199,199),center=true,maxWidth=maxWidth,typeface=medium)
+    }
+    private fun loadingSpinner(c: Canvas, x: Float, y: Float, size: Float) {
+        val radius = size*.38f
+        p.color = muted; p.style = Paint.Style.STROKE
+        p.strokeWidth = max(2f,size*.09f); p.strokeCap = Paint.Cap.ROUND
+        val angle = (SystemClock.uptimeMillis() % 1000L)*.36f
+        c.drawArc(RectF(x-radius,y-radius,x+radius,y+radius),angle,250f,false,p)
+        p.style = Paint.Style.FILL; p.strokeCap = Paint.Cap.BUTT
+        postInvalidateOnAnimation()
     }
     private fun textBlock(c:Canvas,value:String,x:Float,y:Float,width:Float,size:Float,color:Int=muted) {
         val layout=makeLayout(value,width,size,color,false,false)
@@ -153,14 +170,15 @@ class TVView(private val model: MainActivity): View(model) {
         val tileWidth=strip.tileWidth
         val scale=strip.scale
         val cs=scale*1.15f*MenuGeometry.CLASS_SHRINK
-        val icon=50f*scale
+        val icon=strip.headerHeight
         val sideReserve=128f*scale
-        text(c,Dates.label(model.today,"EEEE, MMMM d"),w/2,edge+icon/2,26*scale,
-            Color.rgb(199,199,199),center=true,maxWidth=max(1f,w-2*edge-2*sideReserve))
+        dateHeading(c,model.today,edge+icon/2,strip,max(1f,w-2*edge-2*sideReserve))
         headerIcon(c,w-edge-icon,edge,icon,model.todayFocus==TodayFocus.SETTINGS,false)
         headerIcon(c,w-edge-icon*2-14*scale,edge,icon,model.todayFocus==TodayFocus.REFRESH,true)
-        if(model.todayFocus==TodayFocus.REFRESH && model.message.isNotEmpty())
-            text(c,model.message,edge,edge+icon/2,14*scale,muted,maxWidth=114f*scale)
+        if(model.todayFocus==TodayFocus.REFRESH) {
+            if(model.busy) loadingSpinner(c,edge+14*scale,edge+icon/2,28*scale)
+            else if(model.message.isNotEmpty()) text(c,model.message,edge,edge+icon/2,14*scale,muted,maxWidth=114f*scale)
+        }
 
         val y=strip.top
         val tileHeight=128*cs
@@ -255,7 +273,7 @@ class TVView(private val model: MainActivity): View(model) {
         if(window.hasPrevious) overflowChevron(c,cx,rows.top-MenuGeometry.CHEVRON_OUTSET,true,true)
         if(window.hasNext) overflowChevron(c,cx,rows.top+rows.height(window.count)+MenuGeometry.CHEVRON_OUTSET-MenuGeometry.CHEVRON_THICKNESS,false,true)
         val statusBottom=h-rows.bottomReserve
-        if(model.busy) text(c,"Loading…",w/2,statusBottom-statusHeight/2,20*scale,muted,center=true)
+        if(model.busy) loadingSpinner(c,w/2,statusBottom-statusHeight/2,28*scale)
         else if(status!=null) {
             c.save();c.clipRect(x,statusBottom-statusHeight,x+width,statusBottom)
             c.translate(x,statusBottom-statusHeight);status.draw(c);c.restore()
@@ -314,15 +332,16 @@ class TVView(private val model: MainActivity): View(model) {
             text(c,right,x+width-22*scale-tp.measureText(right),y+height/2,tp.textSize,ink(active))
             y+=height+14*scale
         }
-        if(model.busy) text(c,"Loading…",x,y+14*scale,18*scale,muted)
+        if(model.busy) loadingSpinner(c,x+14*scale,y+14*scale,28*scale)
         else if(model.message.isNotEmpty()) textBlock(c,model.message,x,y,width,17*scale)
         text(c,"Attendance source: Local sample data",x,y+70*scale,15*scale,muted)
     }
 
     private data class TextKey(val id:String,val title:String,val body:String,val font:Float,val width:Int)
     private data class PaneText(val title:StaticLayout?,val body:StaticLayout,val gap:Float) {
+        private val lineTops = List(body.lineCount) { body.getLineTop(it).toFloat() }
         fun scrollGeometry(paneHeight:Float) = PaneScrollGeometry.fitting(
-            paneHeight, (title?.height ?: 0).toFloat(), gap, body.height.toFloat())
+            paneHeight, (title?.height ?: 0).toFloat(), gap, body.height.toFloat(), lineTops)
     }
     private val layouts=object:LinkedHashMap<TextKey,PaneText>(16,.75f,true) {
         override fun removeEldestEntry(eldest:MutableMap.MutableEntry<TextKey,PaneText>?):Boolean = size>30
@@ -338,30 +357,34 @@ class TVView(private val model: MainActivity): View(model) {
     private fun paneText(page:WorkoutPage,font:Float,width:Float):PaneText {
         val key=TextKey(page.id,page.title,page.text,font,width.toInt())
         return layouts.getOrPut(key) {
-            val title=if(page.title.isNotEmpty()) makeLayout(page.title,width,font*1.25f,lime,true,false) else null
+            val title=if(page.title.isNotEmpty()) makeLayout(page.title,width,font*1.1f,lime,true,false) else null
             PaneText(title,makeLayout(page.text,width,font,Color.WHITE,false,true),if(title!=null)font*.55f else 0f)
         }
     }
+    private val workoutHeaderHeight get() = MenuGeometry.classes(w).headerHeight
+    private val workoutHeaderGap = 20f
     private fun paneRect(index:Int):RectF {
         val layout=model.display.layout;val outer=24f;val gap=20f
         val pw=(w-2*outer-(layout.columns-1)*gap)/layout.columns
-        val ph=(h-2*outer-(layout.rows-1)*gap)/layout.rows
-        val x=outer+index%layout.columns*(pw+gap);val y=outer+index/layout.columns*(ph+gap)
+        val paneTop=outer+workoutHeaderHeight+workoutHeaderGap
+        val ph=(h-paneTop-outer-(layout.rows-1)*gap)/layout.rows
+        val x=outer+index%layout.columns*(pw+gap);val y=paneTop+index/layout.columns*(ph+gap)
         return RectF(x,y,x+pw,y+ph)
     }
-    fun measureSelectedPane():Pair<Float,Float> {
+    fun measureSelectedPane():PaneScrollGeometry? {
         val state=model.display;val index=state.selected
-        val page=state.page(index)?:return 0f to 400f
+        val page=state.page(index)?:return null
         val pane=state.panes[index];val rect=paneRect(index)
         if(state.layout.count>1) rect.inset(12f,12f)
         val layout=paneText(page,pane.position.font,rect.width()-24f)
-        val scroll=layout.scrollGeometry(rect.height())
-        return scroll.maximum to scroll.viewport
+        return layout.scrollGeometry(rect.height())
     }
     private fun workout(c:Canvas) {
         val state=model.display
+        val strip=MenuGeometry.classes(w)
+        dateHeading(c,model.workoutDate,24f+workoutHeaderHeight/2,strip,w-48f)
         if(state.pages.isEmpty()) {
-            text(c,"No programming for this date.",w/2,h/2,26f,muted,center=true);return
+            text(c,"No programming for this date.",w/2,(h+workoutHeaderHeight+workoutHeaderGap)/2,26f,muted,center=true);return
         }
         for(i in 0 until state.layout.count) {
             val page=state.page(i)?:continue
@@ -370,7 +393,7 @@ class TVView(private val model: MainActivity): View(model) {
             val rect=RectF(edge).apply { inset(pad,pad) }
             val layout=paneText(page,pane.position.font,rect.width()-24)
             val scroll=layout.scrollGeometry(rect.height())
-            pane.position.scroll=pane.position.scroll.coerceIn(0f,scroll.maximum)
+            pane.position.scroll=scroll.snapped(pane.position.scroll)
             // Draw the pinned title at the same location regardless of scroll.
             layout.title?.let { title ->
                 c.save();c.clipRect(rect.left,rect.top,rect.right-24,rect.bottom)
