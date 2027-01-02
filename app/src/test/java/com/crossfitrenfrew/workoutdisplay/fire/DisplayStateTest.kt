@@ -13,7 +13,8 @@ class DisplayStateTest {
         assertEquals("p1",d.page(0)?.id);assertEquals("p2",d.page(1)?.id)
         d.handle(Key.DOWN)
         assertEquals("p2",d.page(0)?.id);assertEquals("p2",d.page(1)?.id)
-        d.handle(Key.ENTER);d.handle(Key.RIGHT);d.handle(Key.DOWN,200f,400f)
+        d.handle(Key.ENTER);d.handle(Key.RIGHT)
+        d.handle(Key.DOWN,PaneScrollGeometry.fitting(400f,0f,0f,640f,List(20){ it*32f }))
         assertEquals(52f,d.panes[0].position.font,0f)
         assertEquals(64f,d.panes[0].position.scroll,0f)
         assertEquals(48f,d.panes[1].position.font,0f)
@@ -96,17 +97,45 @@ class DisplayStateTest {
     }
 
     @Test fun pinnedTitleBodyScrollGeometry() {
-        val scroll=PaneScrollGeometry.fitting(400f,60f,20f,600f)
+        val lines=List(12){ it*50f }
+        val scroll=PaneScrollGeometry.fitting(400f,60f,20f,600f,lines)
         assertEquals(80f,scroll.bodyTop,0f)
         assertEquals(320f,scroll.viewport,0f)
-        assertEquals(280f,scroll.maximum,0f)
-        val noTitle=PaneScrollGeometry.fitting(400f,0f,0f,600f)
+        assertEquals(300f,scroll.maximum,0f)
+        val noTitle=PaneScrollGeometry.fitting(400f,0f,0f,600f,lines)
         assertEquals(400f,noTitle.viewport,0f)
         assertEquals(200f,noTitle.maximum,0f)
-        val shortBody=PaneScrollGeometry.fitting(400f,60f,20f,200f)
+        val shortBody=PaneScrollGeometry.fitting(400f,60f,20f,200f,lines.take(4))
         assertEquals(0f,shortBody.maximum,0f)
-        val tallTitle=PaneScrollGeometry.fitting(100f,160f,20f,200f)
+        val tallTitle=PaneScrollGeometry.fitting(100f,160f,20f,200f,lines.take(4))
         assertEquals(0f,tallTitle.viewport,0f)
+        assertEquals(0f,tallTitle.maximum,0f)
+    }
+
+    @Test fun scrollAlwaysStartsAtAFullLine() {
+        val lines=List(20){ it*53f }
+        val scroll=PaneScrollGeometry.fitting(405f,55f,20f,1060f,lines)
+        var position=0f
+        repeat(30) {
+            position=scroll.moved(position,true)
+            assertTrue(position in lines)
+        }
+        assertEquals(scroll.maximum,position,0f)
+        assertTrue(position+scroll.viewport>=scroll.bodyHeight)
+        assertTrue(position+scroll.viewport-scroll.bodyHeight<53f)
+        repeat(30) {
+            position=scroll.moved(position,false)
+            assertTrue(position in lines)
+        }
+        assertEquals(0f,position,0f)
+        // Android may return unequal line heights for fallback glyphs.
+        val variable=PaneScrollGeometry.fitting(100f,0f,0f,260f,listOf(0f,42f,100f,155f,205f))
+        assertEquals(205f,variable.maximum,0f)
+        assertEquals(100f,variable.snapped(85f),0f)
+        assertEquals(42f,variable.moved(0f,true),0f)
+        assertEquals(100f,variable.moved(42f,true),0f)
+        // Resnap the prior offset after a font/layout change.
+        assertEquals(106f,scroll.snapped(100f),0f)
     }
 
     @Test fun wholeTrackRowsAndBottomReserve() {
