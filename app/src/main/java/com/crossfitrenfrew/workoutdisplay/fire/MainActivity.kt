@@ -57,6 +57,7 @@ class MainActivity : Activity() {
     val selectedClass get() = classes.getOrNull(classIndex)
     private var currentTrack: String? = null
     private var currentDate: String? = null
+    val workoutDate: String get() = currentDate ?: date
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -300,8 +301,7 @@ class MainActivity : Activity() {
                 else -> Unit
             }
             Screen.DISPLAY -> if(key==Key.BACK) go(Screen.LAYOUT) else {
-                val m = view.measureSelectedPane()
-                display.handle(key,m.first,m.second)
+                display.handle(key,view.measureSelectedPane())
             }
             Screen.SETTINGS -> when(key) {
                 Key.UP -> settingRow=(settingRow-1).coerceAtLeast(0)
